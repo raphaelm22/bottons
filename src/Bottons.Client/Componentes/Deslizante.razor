@@ -1,0 +1,26 @@
+<label class="deslizante">
+    <span>@Rotulo</span>
+    <input type="range" min="0" max="1000" value="@Posicao" @oninput="Mexer" />
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = "";
+    [Parameter, EditorRequired] public double Valor { get; set; }
+    [Parameter, EditorRequired] public double Minimo { get; set; }
+    [Parameter, EditorRequired] public double Maximo { get; set; }
+
+    /// <summary>Para tamanhos: cada pedaço do trilho multiplica em vez de somar, e o meio não fica grande demais.</summary>
+    [Parameter] public bool Proporcional { get; set; }
+    [Parameter] public EventCallback<double> OnMudou { get; set; }
+
+    private int Posicao => (int)Math.Round(1000 * Math.Clamp(
+        Proporcional ? Math.Log(Valor / Minimo) / Math.Log(Maximo / Minimo) : (Valor - Minimo) / (Maximo - Minimo), 0, 1));
+
+    private Task Mexer(ChangeEventArgs e)
+    {
+        var parte = int.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture) / 1000d;
+        return OnMudou.InvokeAsync(Proporcional
+            ? Minimo * Math.Pow(Maximo / Minimo, parte)
+            : Math.Round(Minimo + (parte * (Maximo - Minimo))));
+    }
+}

@@ -1,0 +1,107 @@
+# Actions presas ao commit: uma tag pode ser trocada por quem invadir a action. O Dependabot propõe as versões novas.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  IMAGEM: ghcr.io/raphaelm22/fabrica-de-bottons
+
+jobs:
+  testes:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Testes (Release, avisos como erro)
+        run: dotnet test Bottons.slnx -c Release
+
+  imagem:
+    name: Imagem
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Imagem amd64 para o teste
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: bottons:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: A imagem sobe, grava na pasta de dados e entrega a página pronta
+        run: |
+          mkdir dados && sudo chown 1654:1654 dados
+          docker run -d --name bottons -p 127.0.0.1:8080:8080 -v "$PWD/dados:/dados" bottons:ci
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/health
+          curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"corte25":36,"corte32":44,"corte58":70,"ajusteDaImpressora":1}' http://127.0.0.1:8080/api/medidas
+          sudo test -s dados/medidas.json
+          # O contorno do Bottons.Client.csproj: marcador cru no index.html publicado deixaria a tela em branco.
+          curl -fsS http://127.0.0.1:8080/ > index.html
+          ! grep -F '#[' index.html
+          curl -fsS -o /dev/null "http://127.0.0.1:8080/$(grep -oE '_framework/blazor\.webassembly[^"]*\.js' index.html | tail -1)"
+          python3 deploy/conferir-pwa.py http://127.0.0.1:8080
+
+      - name: Em PR, compila as duas arquiteturas sem publicar
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha
+
+  # Só aqui há permissão de publicar, e só o que já passou pelos testes na main chega aqui.
+  publicar:
+    name: Publicar amd64 + arm64
+    needs: imagem
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGEM }}:${{ github.sha }}
+            ${{ env.IMAGEM }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Sem ICU: menos para baixar, e todo número sai com ponto, como o SVG exige. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <BlazorEnableCompression>true</BlazorEnableCompression>
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- BL0016 pede try/catch em toda chamada JS por causa da conexão do Blazor Server; no WASM não há conexão a perder. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bottons.Core\Bottons.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Contorno para uma lacuna do SDK 11.0.100: publicado pelo Host, o index.html sairia com os
+    marcadores crus (#[.{fingerprint}]) e o WASM não subiria. Remover quando o SDK preencher @(_HtmlStaticWebAssets)
+    também na instância de publicação.
+  -->
+  <Target Name="IndexHtmlNaPublicacaoPeloHost"
+          BeforeTargets="GenerateHtmlAssetPlaceholdersPublishStaticWebAssets"
+          Condition="'$(_PublishingBlazorWasmProject)' == 'true'">
+    <ItemGroup Condition="'@(_HtmlStaticWebAssets)' == ''">
+      <_HtmlStaticWebAssets Include="@(StaticWebAsset->'$(MSBuildProjectDirectory)\wwwroot\index.html')"
+                            Condition="'%(AssetKind)' == 'Build' and '%(Extension)' == '.html' and ($([System.String]::Copy('%(RelativePath)').StartsWith('index#[')) or '%(RelativePath)' == 'index.html')"
+                            ContentRoot="$(MSBuildProjectDirectory)\wwwroot\"
+                            OriginalItemSpec="wwwroot\index.html" />
+    </ItemGroup>
+  </Target>
+
+</Project>

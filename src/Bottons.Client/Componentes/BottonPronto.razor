@@ -1,0 +1,12 @@
+@* O botton já prensado: borda de metal, volume e brilho por cima da arte que está em outro lugar da página. *@
+<svg class="botton-pronto @Class" viewBox="-104 -104 208 208" aria-hidden="true">
+    <circle r="103" fill="url(#metal)" />
+    <g clip-path="url(#frente)"><use href="@($"#{Arte}")" /></g>
+    <circle r="100" fill="url(#volume)" />
+    <path d="M-80-30A86 86 0 0 1-14-84" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".7" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Arte { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+}

@@ -1,0 +1,118 @@
+@page "/medidas"
+@inject Fabrica Fabrica
+
+<header class="telhado">
+    <h1 class="placa placa-simples">Medidas</h1>
+    <a class="botao" href=""><span><Icone Nome="anterior" />Voltar para a fábrica</span></a>
+</header>
+<main class="medidas">
+    @if (Fabrica.Estado == EstadoDaFabrica.SemContato)
+    {
+        <p class="erro" role="alert"><Icone Nome="aviso" />Não consegui falar com o servidor de casa. Recarregue a página para tentar de novo.</p>
+    }
+    else if (Fabrica.Estado == EstadoDaFabrica.Abrindo)
+    {
+        <p role="status">Ligando a máquina…</p>
+    }
+    else
+    {
+        <form @onsubmit="Guardar">
+            <fieldset>
+                <legend>Papel de cada botton</legend>
+                <p>Corte um papel em branco com cada cortador do kit e meça o círculo de um lado ao outro.</p>
+                @foreach (var tamanho in Tamanhos.Todos.Reverse())
+                {
+                    <label class="medida">
+                        <i style="--mm:@tamanho"></i>
+                        <span>Botton de @tamanho mm</span>
+                        <input class="campo" type="number" inputmode="decimal" step="0.1" min="@(tamanho + Medidas.DobraMinima)" max="@(tamanho + Medidas.DobraMaxima)"
+                               value="@Traco.N(_medidas.CorteDe(tamanho))" @onchange="e => Trocar(e, v => _medidas = _medidas.ComCorte(tamanho, v))" />
+                        <span>mm</span>
+                    </label>
+                }
+            </fieldset>
+            <fieldset>
+                <legend>Impressora</legend>
+                <p>Toda folha sai com uma linha de 5 cm embaixo. Se ela não medir 50 mm na régua, escreva aqui quanto mediu.</p>
+                <label class="medida">
+                    <Icone Nome="medidas" />
+                    <span>A linha mediu</span>
+                    <input class="campo" type="number" inputmode="decimal" step="0.1" min="40" max="60" value="@Traco.N(_linha)" @onchange="e => Trocar(e, v => _linha = v)" />
+                    <span>mm</span>
+                </label>
+                @if (Fabrica.Medidas.AjusteDaImpressora != 1)
+                {
+                    <p>Já existe um ajuste de @Traco.N(Fabrica.Medidas.AjusteDaImpressora * 100)%. <button type="button" class="elo" @onclick="TirarAjuste">Tirar o ajuste</button></p>
+                }
+            </fieldset>
+            @foreach (var erro in _erros)
+            {
+                <p class="erro" role="alert"><Icone Nome="aviso" />@erro</p>
+            }
+            <div class="linha">
+                <button type="submit" class="botao botao-principal" disabled="@_guardando"><span>@(_guardando ? "Guardando…" : "Guardar medidas")</span></button>
+                <p role="status">@(_guardou ? "Guardado. A folha já usa as medidas novas." : null)</p>
+            </div>
+        </form>
+    }
+</main>
+
+@code {
+    private const double LinhaCerta = 50;
+
+    private Medidas _medidas = new();
+    private double _linha = LinhaCerta;
+    private IReadOnlyList<string> _erros = [];
+    private bool _guardando;
+    private bool _guardou;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Fabrica.Estado != EstadoDaFabrica.Aberta)
+        {
+            await Fabrica.AbrirAsync();
+        }
+
+        _medidas = Fabrica.Medidas;
+    }
+
+    private void Trocar(ChangeEventArgs e, Action<double> aplicar)
+    {
+        _guardou = false;
+        if (double.TryParse((string?)e.Value, System.Globalization.CultureInfo.InvariantCulture, out var valor))
+        {
+            aplicar(valor);
+        }
+    }
+
+    private Task TirarAjuste()
+    {
+        _medidas = _medidas with { AjusteDaImpressora = 1 };
+        _linha = LinhaCerta;
+        return Guardar();
+    }
+
+    private async Task Guardar()
+    {
+        var novas = _medidas with { AjusteDaImpressora = Math.Round(_medidas.AjusteDaImpressora * LinhaCerta / _linha, 4) };
+        _erros = Validacao.Conferir(novas);
+        _guardou = false;
+        if (_erros.Count > 0)
+        {
+            return;
+        }
+
+        _guardando = true;
+        try
+        {
+            await Fabrica.GuardarMedidasAsync(novas);
+            (_medidas, _linha, _guardou) = (novas, LinhaCerta, true);
+        }
+        catch (HttpRequestException)
+        {
+            _erros = ["Não consegui guardar. Confira se o servidor de casa está ligado e tente de novo."];
+        }
+
+        _guardando = false;
+    }
+}

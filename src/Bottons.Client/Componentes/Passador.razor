@@ -1,0 +1,11 @@
+<div class="passador" role="group" aria-label="@Rotulo">
+    <button type="button" class="botao-redondo" aria-label="Tirar um" disabled="@(Valor <= 0)" @onclick="() => OnMudou.InvokeAsync(Valor - 1)"><Icone Nome="menos" /></button>
+    <output aria-live="polite">@Valor</output>
+    <button type="button" class="botao-redondo" aria-label="Pôr mais um" disabled="@(Valor >= Validacao.QuantidadeMaxima)" @onclick="() => OnMudou.InvokeAsync(Valor + 1)"><Icone Nome="mais" /></button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Valor { get; set; }
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = "";
+    [Parameter] public EventCallback<int> OnMudou { get; set; }
+}

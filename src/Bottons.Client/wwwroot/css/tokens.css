@@ -1,0 +1,57 @@
+:root {
+    /* A fábrica: céu, parede e chão */
+    --ceu: #F3FBFA;
+    --parede: #C6E9E6;
+    --parede-escura: #9FD6D2;
+    --chao: #4B3A54;
+
+    /* A máquina do kit */
+    --rosa: #FF7FA5;
+    --rosa-escuro: #D9527F;
+    --rosa-claro: #FFE3EC;
+    --amarelo: #FFC93C;
+    --amarelo-escuro: #E39A12;
+    --metal: #B9B3C2;
+    --metal-claro: #D8D4DF;
+    --metal-escuro: #8E8799;
+
+    /* Ação e texto */
+    --acao: #C9164F;
+    --acao-escura: #8F0E38;
+    --tinta: #34203A;
+    --tinta-suave: #675570;
+    --papel: #FFFFFF;
+    --borda: #CFC4D4;
+    --apagado: #EDE8EF;
+    --texto-apagado: #766A7C;
+
+    --letra-placa: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+    --letra: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    --t1: .875rem;
+    --t2: 1rem;
+    --t3: 1.25rem;
+    --t4: 1.75rem;
+    --t5: 2.5rem;
+
+    --e1: 4px;
+    --e2: 8px;
+    --e3: 12px;
+    --e4: 16px;
+    --e5: 24px;
+    --e6: 32px;
+    --e7: 48px;
+
+    /* Quantos pixels vale 1 mm de botton na esteira */
+    --k: 2.1px;
+
+    --r1: 12px;
+    --r2: 20px;
+    --r3: 999px;
+
+    --sombra: 0 6px 18px rgb(52 32 58 / .16);
+
+    --rapido: 120ms;
+    --medio: 200ms;
+    --lento: 280ms;
+    --curva: cubic-bezier(.16, 1, .3, 1);
+}

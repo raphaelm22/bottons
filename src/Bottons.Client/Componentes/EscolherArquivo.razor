@@ -1,0 +1,11 @@
+@* O fabrica.js escuta a troca deste campo na página toda. *@
+<label class="botao @(Principal ? "botao-principal" : null)">
+    <input type="file" accept="image/*" data-entrada multiple="@Varias" class="so-leitor" />
+    <span><Icone Nome="imagem" />@Rotulo</span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = "";
+    [Parameter] public bool Principal { get; set; }
+    [Parameter] public bool Varias { get; set; }
+}

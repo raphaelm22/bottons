@@ -1,0 +1,65 @@
+@* A máquina do kit, com rosto. Abre a boca quando uma imagem chega perto e prensa quando a recebe. *@
+<svg class="maquina @Estado" viewBox="0 0 440 420" aria-hidden="true">
+    <ellipse cx="214" cy="406" rx="186" ry="10" fill="#34203A" opacity=".14" />
+
+    <g class="maquina-alavanca">
+        <path d="M352 150C366 112 372 84 378 52" fill="none" stroke="#D9527F" stroke-width="34" stroke-linecap="round" />
+        <path d="M352 146C366 108 372 82 378 52" fill="none" stroke="#FF7FA5" stroke-width="26" stroke-linecap="round" />
+        <path d="M361 120L365 106M368 92L371 78" stroke="#D9527F" stroke-width="8" stroke-linecap="round" />
+        <circle cx="380" cy="38" r="27" fill="#E39A12" />
+        <circle cx="380" cy="35" r="26" fill="#FFC93C" />
+        <path d="M364 30A18 18 0 0 1 376 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8" />
+    </g>
+
+    <rect x="104" y="168" width="22" height="200" fill="#A9A3B4" />
+    <rect x="104" y="168" width="8" height="200" fill="#D8D4DF" />
+    <rect x="302" y="168" width="22" height="200" fill="#A9A3B4" />
+    <rect x="302" y="168" width="8" height="200" fill="#D8D4DF" />
+
+    <g class="maquina-prensa">
+        <rect x="194" y="112" width="40" height="112" fill="#A9A3B4" />
+        <rect x="194" y="112" width="14" height="112" fill="#D8D4DF" />
+        <rect x="140" y="212" width="148" height="44" rx="14" fill="#D9527F" />
+        <rect x="140" y="206" width="148" height="42" rx="14" fill="#FF7FA5" />
+        <rect x="156" y="250" width="116" height="14" rx="6" fill="#8E8799" />
+        <rect x="156" y="250" width="116" height="7" rx="3.500" fill="#D8D4DF" />
+    </g>
+
+    <rect x="62" y="68" width="304" height="126" rx="42" fill="#D9527F" />
+    <rect x="62" y="60" width="304" height="126" rx="42" fill="#FF7FA5" />
+    <path d="M92 92A26 26 0 0 1 112 80H150" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".55" />
+    <circle cx="352" cy="148" r="20" fill="#D9527F" />
+    <circle cx="352" cy="148" r="9" fill="#FFC93C" />
+
+    <g class="rosto rosto-calmo">
+        <circle cx="166" cy="116" r="17" fill="#fff" /><circle cx="262" cy="116" r="17" fill="#fff" />
+        <circle cx="168" cy="118" r="9" fill="#34203A" /><circle cx="260" cy="118" r="9" fill="#34203A" />
+        <circle cx="171" cy="114" r="3" fill="#fff" /><circle cx="263" cy="114" r="3" fill="#fff" />
+        <path d="M194 140Q214 156 234 140" fill="none" stroke="#34203A" stroke-width="6" stroke-linecap="round" />
+    </g>
+    <g class="rosto rosto-animado">
+        <circle cx="166" cy="110" r="21" fill="#fff" /><circle cx="262" cy="110" r="21" fill="#fff" />
+        <circle cx="168" cy="116" r="12" fill="#34203A" /><circle cx="260" cy="116" r="12" fill="#34203A" />
+        <circle cx="172" cy="110" r="4" fill="#fff" /><circle cx="264" cy="110" r="4" fill="#fff" />
+        <path d="M192 138H236A22 24 0 0 1 192 138Z" fill="#34203A" stroke="#34203A" stroke-width="6" stroke-linejoin="round" />
+        <path d="M203 154A13 10 0 0 1 225 154A16 14 0 0 1 203 154Z" fill="#F2386F" />
+    </g>
+    <g class="rosto rosto-forca">
+        <path d="M152 108L176 118L152 128M276 108L252 118L276 128" fill="none" stroke="#34203A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M194 148H234" stroke="#34203A" stroke-width="7" stroke-linecap="round" />
+    </g>
+    <circle cx="134" cy="146" r="11" fill="#F2386F" opacity=".35" /><circle cx="294" cy="146" r="11" fill="#F2386F" opacity=".35" />
+
+    <rect x="34" y="352" width="360" height="54" rx="27" fill="#D9527F" />
+    <rect x="34" y="344" width="360" height="52" rx="26" fill="#FF7FA5" />
+    <path d="M62 360H104" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".55" />
+    <path d="M140 330H288V346A12 12 0 0 1 276 358H152A12 12 0 0 1 140 346Z" fill="#8E8799" />
+    <ellipse cx="214" cy="330" rx="74" ry="17" fill="#D8D4DF" />
+    <ellipse cx="214" cy="330" rx="60" ry="12.500" fill="#fff" />
+    <ellipse class="maquina-lugar" cx="214" cy="330" rx="51" ry="9.500" fill="none" stroke="#C9164F" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round" />
+</svg>
+
+@code {
+    /// <summary>"", "animada" (imagem por perto), "prensando" (recebendo) ou "carimbou" (acabou de sair um botton).</summary>
+    [Parameter] public string Estado { get; set; } = "";
+}

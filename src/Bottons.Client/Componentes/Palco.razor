@@ -1,0 +1,70 @@
+@implements IAsyncDisposable
+@inject Navegador Navegador
+
+<svg class="palco" @ref="_svg" viewBox="@($"{Traco.N(-_lado)} {Traco.N(-_lado)} {Traco.N(2 * _lado)} {Traco.N(2 * _lado)}")" tabindex="0" role="application"
+     aria-label="Arte do botton. Use as setas para mover e as teclas mais e menos para mudar o tamanho.">
+    <circle class="palco-sombra" r="@Traco.N(_raio)" cy="3" />
+    <ArteDoBotton Botton="Botton" Medidas="Medidas" Id="arte-mesa" />
+    <g class="palco-guia">
+        <path fill-rule="evenodd" d="@($"{Traco.Circulo(0, 0, _raio)}{Traco.Circulo(0, 0, 100)}")" />
+        <circle class="palco-dobra" r="100" />
+        <circle r="100" />
+        <circle class="palco-papel" r="@Traco.N(_raio)" />
+    </g>
+    <g data-selecao style="display:none">
+        <rect />
+        <g data-alca>
+            <circle r="13" /><path d="M-5-1V-5H-1M5 1V5H1M-4-4L4 4" />
+        </g>
+    </g>
+</svg>
+
+@code {
+    private ElementReference _svg;
+    private DotNetObjectReference<Palco>? _eu;
+    private IJSObjectReference? _palco;
+    private double _raio;
+    private double _lado;
+
+    [Parameter, EditorRequired] public Botton Botton { get; set; } = default!;
+    [Parameter, EditorRequired] public Medidas Medidas { get; set; } = default!;
+    [Parameter, EditorRequired] public string Escolhido { get; set; } = "";
+    [Parameter] public EventCallback<(string Alvo, double X, double Y, double Escala, double Rotacao)> OnMexeu { get; set; }
+    [Parameter] public EventCallback<string> OnEscolheu { get; set; }
+    [Parameter] public EventCallback OnApagar { get; set; }
+
+    [JSInvokable] public Task Mexeu(string alvo, double x, double y, double escala, double rotacao) => OnMexeu.InvokeAsync((alvo, x, y, escala, rotacao));
+    [JSInvokable] public Task Escolheu(string alvo) => OnEscolheu.InvokeAsync(alvo);
+    [JSInvokable] public Task PediuParaApagar() => OnApagar.InvokeAsync();
+
+    protected override void OnParametersSet()
+    {
+        _raio = Medidas.RaioDoCorte(Botton.Tamanho);
+        _lado = _raio + 8;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _eu = DotNetObjectReference.Create(this);
+            _palco = await Navegador.MontarPalcoAsync(_svg, _eu);
+        }
+
+        if (_palco is not null)
+        {
+            await _palco.InvokeVoidAsync("atualizar", Escolhido);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_palco is not null)
+        {
+            await _palco.DisposeAsync();
+        }
+
+        _eu?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}

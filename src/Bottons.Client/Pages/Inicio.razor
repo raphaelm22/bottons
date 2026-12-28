@@ -1,0 +1,275 @@
+@page "/"
+@page "/botton/{Id:guid}"
+@implements IAsyncDisposable
+@inject Fabrica Fabrica
+@inject Navegador Navegador
+@inject NavigationManager Navegacao
+
+@if (Fabrica.Estado == EstadoDaFabrica.Abrindo)
+{
+    <main class="recado"><Maquina /><p>Ligando a máquina…</p></main>
+}
+else if (Fabrica.Estado == EstadoDaFabrica.SemContato)
+{
+    <main class="recado" role="alert">
+        <Maquina Estado="prensando" />
+        <h1>A fábrica está desligada</h1>
+        <p>Não consegui falar com o servidor de casa. Confira se o Wi-Fi está ligado e tente de novo.</p>
+        <button type="button" class="botao botao-principal" @onclick="Fabrica.AbrirAsync"><span><Icone Nome="recarregar" />Tentar de novo</span></button>
+    </main>
+}
+else
+{
+    <PageTitle>@(Fabrica.Nome.Length > 0 ? $"{Fabrica.Nome}, fábrica de bottons" : "Fábrica de bottons")</PageTitle>
+    <Acervo Bottons="Fabrica.Bottons" Medidas="Fabrica.Medidas" />
+
+    @if (EmEdicao is { } botton)
+    {
+        <Mesa @key="botton.Id" @ref="_mesa" Botton="botton" Medidas="Fabrica.Medidas" QuantidadeCheia="Fabrica.QuantidadeQueEncheAFolha(botton)"
+              Recado="@(_recebendo ? "Recebendo a imagem…" : _arrastando ? "Pode soltar!" : null)"
+              OnMudou="Fabrica.Guardar" OnPronto="Terminar" OnJogarFora="JogarFora" />
+    }
+    else
+    {
+        <header class="telhado">
+            @if (Fabrica.Nome.Length > 0)
+            {
+                <h1 class="placa"><span>@Fabrica.Nome,</span> fábrica de bottons</h1>
+            }
+            else
+            {
+                <h1 class="placa"><span>Fábrica</span> de bottons</h1>
+            }
+            <a class="botao" href="medidas"><span><Icone Nome="medidas" />Medidas</span></a>
+        </header>
+        <main class="fabrica">
+            <section class="entrada" aria-labelledby="titulo-entrada">
+                <Maquina Estado="@(_recebendo ? "prensando" : _arrastando ? "animada" : _chegou is null ? "" : "carimbou")" />
+                <div class="entrada-texto">
+                    <h2 id="titulo-entrada">@(_recebendo ? "Recebendo a imagem…" : _arrastando ? "Pode soltar!" : "Qual vai ser o próximo botton?")</h2>
+                    <p class="so-mouse">Copie uma imagem e aperte <kbd>Ctrl</kbd> + <kbd>V</kbd>, ou arraste até a máquina.</p>
+                    <p class="so-toque">Escolha uma imagem da galeria ou tire uma foto.</p>
+                    <div class="linha">
+                        <EscolherArquivo Rotulo="Escolher imagem" Varias Principal="Fabrica.Bottons.Count == 0" />
+                        @if (_podeColar)
+                        {
+                            <button type="button" class="botao" data-colar><span><Icone Nome="colar" />Colar</span></button>
+                        }
+                    </div>
+                    <button type="button" class="elo" @onclick="CriarSemImagem">Fazer um botton sem imagem</button>
+                    @if (_erro is not null)
+                    {
+                        <p class="erro" role="alert"><Icone Nome="aviso" />@_erro</p>
+                    }
+                </div>
+            </section>
+            <Esteira Bottons="Fabrica.Bottons" Chegou="_chegou" OnEditar="Editar" OnMudou="Fabrica.Guardar" />
+            <Saida Montagem="Fabrica.Montagem" />
+        </main>
+    }
+}
+
+<div class="avisos" aria-live="polite">
+    @if (Fabrica.FalhouAoGuardar)
+    {
+        <p class="aviso"><Icone Nome="aviso" />Sem contato com o servidor. Não feche: guardo tudo assim que ele voltar.</p>
+    }
+    @if (_erro is not null && EmEdicao is not null)
+    {
+        <p class="aviso" role="alert"><Icone Nome="aviso" />@_erro <button type="button" @onclick="() => _erro = null">Entendi</button></p>
+    }
+    @if (_apagado is not null)
+    {
+        <p class="aviso" @key="_apagado.Id">Botton jogado fora. <button type="button" @onclick="TrazerDeVolta">Trazer de volta</button></p>
+    }
+</div>
+
+@code {
+    private Mesa? _mesa;
+    private DotNetObjectReference<Inicio>? _eu;
+    private IJSObjectReference? _entrada;
+    private bool _podeColar;
+    private bool _arrastando;
+    private bool _recebendo;
+    private bool _trocarNaMesa;
+    private string? _erro;
+    private Guid? _chegou;
+    private Guid? _focar;
+    private Botton? _apagado;
+
+    [Parameter] public Guid? Id { get; set; }
+
+    private Botton? EmEdicao => Id is { } id ? Fabrica.Achar(id) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Fabrica.Mudou += Redesenhar;
+        await Fabrica.AbrirAsync();
+        if (Id is not null && EmEdicao is null && Fabrica.Estado == EstadoDaFabrica.Aberta)
+        {
+            Navegacao.NavigateTo("", replace: true);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _eu = DotNetObjectReference.Create(this);
+            _entrada = await Navegador.ReceberImagensAsync(_eu);
+            _podeColar = await Navegador.PodeColarAsync();
+            StateHasChanged();
+            await Navegador.InstalarAppAsync();
+        }
+
+        if (_focar is { } id && EmEdicao is null)
+        {
+            _focar = null;
+            await Navegador.FocarAsync($"#botton-{id:N}");
+        }
+    }
+
+    [JSInvokable]
+    public void Arrastando(bool ligado)
+    {
+        _arrastando = ligado;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void Recebendo()
+    {
+        (_recebendo, _erro, _chegou, _trocarNaMesa) = (true, null, null, EmEdicao is not null);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task ImagemRecebida(string arquivo, int largura, int altura, int total)
+    {
+        var imagem = new Imagem(arquivo, largura, altura);
+        if (_trocarNaMesa && EmEdicao is not null && _mesa is not null)
+        {
+            // Vieram várias: a primeira entra neste botton e as outras viram bottons novos na esteira.
+            _trocarNaMesa = false;
+            await _mesa.TrocarImagem(imagem);
+            return;
+        }
+
+        var botton = Novo() with { Imagem = imagem };
+        botton = botton with { Enquadramento = Enquadrador.Preencher(botton.Tamanho, Fabrica.Medidas) };
+        Fabrica.Guardar(botton);
+        if (total == 1)
+        {
+            Editar(botton.Id);
+        }
+        else
+        {
+            _chegou = botton.Id;
+        }
+    }
+
+    [JSInvokable]
+    public void EntradaTerminou(int guardadas)
+    {
+        _recebendo = false;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void EntradaFalhou(string motivo)
+    {
+        _erro = motivo switch
+        {
+            "servidor" => "Não consegui guardar a imagem no servidor de casa. Tente de novo.",
+            "tipo" => "Este arquivo não é uma imagem que eu consiga abrir. Tente outro.",
+            "colar" => "O navegador não me deixou colar. Tente o botão Escolher imagem.",
+            _ => "Não achei uma imagem aí. No site, clique nela com o botão direito e escolha Copiar imagem.",
+        };
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task Desfazer() => _mesa is not null && EmEdicao is not null ? _mesa.Desfazer() : Task.CompletedTask;
+
+    [JSInvokable]
+    public async Task VoltouParaAba()
+    {
+        // O tablet deixa o app aberto por dias: a versão nova entra aqui, na volta para a esteira, nunca no meio de uma edição.
+        var temVersaoNova = await Navegador.TemVersaoNovaAsync();
+        if (EmEdicao is not null)
+        {
+            return;
+        }
+
+        if (temVersaoNova && !_recebendo && !Fabrica.TemPorGuardar)
+        {
+            Navegacao.Refresh(forceReload: true);
+            return;
+        }
+
+        await Fabrica.AtualizarAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Fabrica.Mudou -= Redesenhar;
+        if (_entrada is not null)
+        {
+            await _entrada.InvokeVoidAsync("desligar");
+            await _entrada.DisposeAsync();
+        }
+
+        _eu?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    private void Redesenhar() => _ = InvokeAsync(StateHasChanged);
+
+    private Botton Novo() => new()
+    {
+        Id = Guid.NewGuid(),
+        CriadoEm = DateTimeOffset.UtcNow,
+        Tamanho = Fabrica.Bottons.Count > 0 ? Fabrica.Bottons[0].Tamanho : Tamanhos.Grande,
+    };
+
+    private void CriarSemImagem()
+    {
+        var botton = Novo() with { CorDeFundo = "#FFC93C" };
+        Fabrica.Guardar(botton);
+        Editar(botton.Id);
+    }
+
+    private void Editar(Guid id)
+    {
+        (_erro, _apagado, _chegou) = (null, null, null);
+        Navegacao.NavigateTo($"botton/{id}");
+    }
+
+    private void Terminar()
+    {
+        (_chegou, _focar) = (Id, Id);
+        Navegacao.NavigateTo("");
+    }
+
+    private async Task JogarFora()
+    {
+        var botton = EmEdicao!;
+        Navegacao.NavigateTo("");
+        Fabrica.Apagar(botton.Id);
+        _apagado = botton;
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (ReferenceEquals(_apagado, botton))
+        {
+            _apagado = null;
+        }
+    }
+
+    private void TrazerDeVolta()
+    {
+        if (_apagado is { } botton)
+        {
+            (_apagado, _chegou, _focar) = (null, botton.Id, botton.Id);
+            Fabrica.Guardar(botton);
+        }
+    }
+}

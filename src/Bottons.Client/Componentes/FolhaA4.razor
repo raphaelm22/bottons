@@ -1,0 +1,43 @@
+@* Uma folha em milímetros de verdade: a mesma que aparece na tela é a que vai para a impressora. *@
+<svg class="folha-a4" viewBox="0 0 210 297" role="@(Rotulo is null ? null : "img")" aria-label="@Rotulo">
+    <g transform="@($"scale({_ajuste})")">
+        @foreach (var p in Posicoes)
+        {
+            <g transform="@($"translate({N(p.X)} {N(p.Y)})")">
+                <g transform="@($"scale({TamanhoDe(p.Botton) / 200d})")"><use href="@($"#{Acervo.NomeDaArte(p.Botton)}")" /></g>
+                <circle r="@N(p.Diametro / 2)" fill="none" stroke="#7F7386" stroke-width=".25" />
+                <path d="@Mira(p.Diametro / 2)" stroke="#34203A" stroke-width=".35" />
+            </g>
+        }
+        @if (Posicoes.Count > 0)
+        {
+            <g transform="@($"translate({N(Folhas.Margem / Medidas.AjusteDaImpressora)} {N(287 / Medidas.AjusteDaImpressora)})")">
+                <path d="M0-2V2M0 0H50M50-2V2" stroke="#34203A" stroke-width=".3" fill="none" />
+                @((MarkupString)$"<text x=\"53\" y=\"1.2\" font-size=\"3.4\" fill=\"#34203A\" style=\"font-family:Nunito,sans-serif\">Esta linha tem 5 cm. Folha {Numero} de {Total}.</text>")
+            </g>
+        }
+    </g>
+</svg>
+
+@code {
+    private string _ajuste = "1";
+
+    [Parameter, EditorRequired] public IReadOnlyList<Posicao> Posicoes { get; set; } = [];
+    [Parameter, EditorRequired] public Medidas Medidas { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Guid, int> TamanhoDe { get; set; } = default!;
+    [Parameter] public int Numero { get; set; } = 1;
+    [Parameter] public int Total { get; set; } = 1;
+    [Parameter] public string? Rotulo { get; set; }
+
+    protected override void OnParametersSet() =>
+        _ajuste = Medidas.AjusteDaImpressora.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Quatro tracinhos por fora da linha, para centralizar o cortador.</summary>
+    private static string Mira(double raio)
+    {
+        var (de, ate) = (N(raio + 0.3), N(raio + 1.8));
+        return $"M0-{de}V-{ate}M0 {de}V{ate}M-{de} 0H-{ate}M{de} 0H{ate}";
+    }
+
+    private static string N(double valor) => Traco.N(valor);
+}

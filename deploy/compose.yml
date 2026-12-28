@@ -1,0 +1,29 @@
+# A fábrica de bottons no Raspberry Pi (/opt/bottons), sem porta publicada; o guia está em deploy/README.md.
+# O Nginx Proxy Manager alcança o app pelo nome bottons-app, na rede que o .env diz em BOTTONS_REDE.
+name: bottons
+
+services:
+  bottons-app:
+    image: ghcr.io/raphaelm22/fabrica-de-bottons:${BOTTONS_TAG:?defina BOTTONS_TAG (sha do commit; rollback = tag anterior)}
+    environment:
+      DOTNET_gcServer: "0"
+      TZ: America/Sao_Paulo
+      Bottons__Nome: ${BOTTONS_NOME:-}
+    mem_limit: 200m
+    memswap_limit: 200m
+    volumes:
+      - ./dados:/dados
+    networks:
+      - proxy
+    # O Docker do Pi grava os logs no cartão SD: limite fixo.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+
+networks:
+  proxy:
+    name: ${BOTTONS_REDE:?defina BOTTONS_REDE (a rede Docker do Nginx Proxy Manager)}
+    external: true

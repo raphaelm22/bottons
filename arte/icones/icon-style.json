@@ -1,0 +1,70 @@
+{
+  "name": "brinquedo",
+  "grid": 24,
+  "live": 20,
+  "paint": "fill",
+  "minBar": 2.8,
+  "stroke": {
+    "width": 3,
+    "linecap": "round",
+    "linejoin": "round"
+  },
+  "radius": {
+    "outer": 3,
+    "inner": 1.6
+  },
+  "prefix": "ic",
+  "tones": {
+    "glyph": {
+      "fallback": "currentColor",
+      "fallbackOpacity": 1
+    }
+  },
+  "palette": {
+    "light": {
+      "default": {
+        "glyph": {
+          "hex": "#34203A",
+          "token": "--tinta"
+        }
+      },
+      "active": {
+        "glyph": {
+          "hex": "#C9164F",
+          "token": "--acao"
+        }
+      },
+      "disabled": {
+        "glyph": "#A797AC"
+      }
+    }
+  },
+  "sizes": [
+    20,
+    24,
+    28
+  ],
+  "darkMode": "class",
+  "context": {
+    "font": "Nunito, sans-serif",
+    "radius": 16,
+    "brand": "#C9164F",
+    "onBrand": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "sidebar": "#CDECEA",
+    "text": "#34203A",
+    "border": "#D9CFDC"
+  },
+  "rationale": [
+    {
+      "decision": "formas cheias, sem contorno",
+      "because": "brinquedo de cor chapada, como a máquina de plástico do kit",
+      "source": "docs/specs/fabrica-de-bottons.md"
+    },
+    {
+      "decision": "traços de 2,8 a 3,4 com ponta redonda",
+      "because": "acompanham o peso da Lilita One e continuam legíveis para uma criança no tablet",
+      "source": "docs/specs/fabrica-de-bottons.md"
+    }
+  ]
+}

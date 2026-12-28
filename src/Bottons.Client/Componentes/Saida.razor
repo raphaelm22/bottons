@@ -1,0 +1,91 @@
+@inject Fabrica Fabrica
+@inject Navegador Navegador
+
+@{
+    var total = Montagem.Folhas.Count;
+    var pagina = Math.Clamp(_pagina, 0, Math.Max(0, total - 1));
+}
+
+<section class="saida" aria-labelledby="titulo-saida">
+    <header>
+        <h2 id="titulo-saida">Folha para imprimir</h2>
+        <p aria-live="polite">@Resumo(total)</p>
+    </header>
+
+    <div class="saida-papel">
+        <i class="prendedor"></i><i class="prendedor"></i>
+        <FolhaA4 Posicoes="@(total == 0 ? [] : Montagem.Folhas[pagina])" Medidas="Fabrica.Medidas" TamanhoDe="TamanhoDe" Numero="pagina + 1" Total="total"
+                 Rotulo="@(total == 0 ? "Folha vazia" : $"Folha {pagina + 1} com {Montagem.Folhas[pagina].Count} bottons")" />
+        @if (total == 0)
+        {
+            <p class="saida-vazia">A folha se monta sozinha, com cada botton no tamanho certo.</p>
+        }
+    </div>
+
+    <button type="button" class="alavanca" @ref="_alavanca" disabled="@(total == 0)" @onclick="() => Navegador.ImprimirAsync(_alavanca)">
+        <span class="alavanca-trilho"><span class="alavanca-cabo" data-cabo></span></span>
+        <span class="alavanca-rotulo"><Icone Nome="impressora" />Imprimir</span>
+    </button>
+
+    @if (total > 1)
+    {
+        <nav class="saida-paginas" aria-label="Folhas">
+            <button type="button" class="botao-redondo" aria-label="Folha anterior" disabled="@(pagina == 0)" @onclick="() => _pagina = pagina - 1"><Icone Nome="anterior" /></button>
+            <span>Folha @(pagina + 1) de @total</span>
+            <button type="button" class="botao-redondo" aria-label="Próxima folha" disabled="@(pagina == total - 1)" @onclick="() => _pagina = pagina + 1"><Icone Nome="proxima" /></button>
+        </nav>
+    }
+
+    @if (total > 0)
+    {
+        <div class="cabem">
+            @if (Montagem.AindaCabem.Values.All(n => n == 0))
+            {
+                <p>@(total > 1 ? "A última folha está cheia." : "A folha está cheia.")</p>
+            }
+            else
+            {
+                <p>@(total > 1 ? "Na última folha ainda cabem" : "Nesta folha ainda cabem")</p>
+                <ul>
+                    @foreach (var tamanho in Tamanhos.Todos.Reverse())
+                    {
+                        <li class="@(Montagem.AindaCabem[tamanho] == 0 ? "nenhum" : null)"><i style="--mm:@tamanho"></i><b>@Montagem.AindaCabem[tamanho]</b> de @tamanho mm</li>
+                    }
+                </ul>
+            }
+            <p class="dica">Na janela de impressão, use papel A4 e escala 100%.</p>
+        </div>
+    }
+</section>
+
+<div class="impressao" aria-hidden="true">
+    @for (var i = 0; i < total; i++)
+    {
+        <FolhaA4 Posicoes="Montagem.Folhas[i]" Medidas="Fabrica.Medidas" TamanhoDe="TamanhoDe" Numero="i + 1" Total="total" />
+    }
+</div>
+
+@code {
+    private ElementReference _alavanca;
+    private int _pagina;
+
+    /// <summary>Vem de fora para a folha se redesenhar quando a esteira muda.</summary>
+    [Parameter, EditorRequired] public Montagem Montagem { get; set; } = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Navegador.PrepararAlavancaAsync(_alavanca);
+        }
+    }
+
+    private int TamanhoDe(Guid id) => Fabrica.Achar(id)!.Tamanho;
+
+    private string Resumo(int folhas) => Fabrica.TotalNaFolha switch
+    {
+        0 => "Nenhum botton ainda",
+        1 => "1 botton",
+        var n => $"{n} bottons em {(folhas == 1 ? "1 folha" : $"{folhas} folhas")}",
+    };
+}

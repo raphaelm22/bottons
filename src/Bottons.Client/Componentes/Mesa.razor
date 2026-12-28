@@ -1,0 +1,327 @@
+@inject Navegador Navegador
+
+<main class="mesa @(_saindo ? "saindo" : null)" aria-labelledby="titulo-mesa">
+    <header class="mesa-topo">
+        <h1 id="titulo-mesa" tabindex="-1">Mesa de montagem</h1>
+        <button type="button" class="botao" disabled="@(_historico.Count == 0)" @onclick="Desfazer"><span><Icone Nome="desfazer" />Desfazer</span></button>
+    </header>
+
+    <div class="mesa-base">
+        <Palco Botton="Botton" Medidas="Medidas" Escolhido="@_escolhido" OnMexeu="Mexeu" OnEscolheu="Escolheu" OnApagar="ApagarEscolhida" />
+        <figure class="mesa-previa">
+            <BottonPronto Arte="arte-mesa" />
+            <figcaption>Vai ficar assim</figcaption>
+        </figure>
+        <p class="mesa-legenda"><i></i>A parte de fora da linha dobra para trás do botton.</p>
+        @if (Enquadrador.VaiSairEmbacada(Botton))
+        {
+            <p class="mesa-aviso" role="status"><Icone Nome="aviso" />Imagem pequena: pode sair embaçada neste tamanho.</p>
+        }
+        @if (Recado is not null)
+        {
+            <p class="mesa-recado" role="status">@Recado</p>
+        }
+    </div>
+
+    <div class="mesa-painel">
+        <div class="abas" role="tablist" aria-label="Ferramentas">
+            @foreach (var (aba, icone, rotulo) in Abas)
+            {
+                <button type="button" role="tab" id="@($"aba-{aba}")" aria-controls="painel" aria-selected="@(_aba == aba ? "true" : "false")" @onclick="() => _aba = aba">
+                    <Icone Nome="@icone" />@rotulo
+                </button>
+            }
+        </div>
+
+        <div class="painel" id="painel" role="tabpanel" aria-labelledby="@($"aba-{_aba}")" @key="_aba">
+            @switch (_aba)
+            {
+                case Aba.Tamanho:
+                    <h2>Qual tamanho?</h2>
+                    <div class="tamanhos" role="group" aria-label="Tamanho do botton">
+                        @foreach (var tamanho in Tamanhos.Todos)
+                        {
+                            <button type="button" class="opcao" aria-pressed="@(Botton.Tamanho == tamanho ? "true" : "false")"
+                                    @onclick="() => Mudar(Enquadrador.TrocarTamanho(Botton, tamanho, Medidas))">
+                                <i style="--mm:@tamanho"></i><b>@tamanho mm</b><small>@NomeDo(tamanho)</small>
+                            </button>
+                        }
+                    </div>
+                    <h2>Quantos você quer?</h2>
+                    <div class="linha">
+                        <Passador Valor="Botton.Quantidade" Rotulo="Quantos na folha" OnMudou="@(q => Mudar(Botton with { Quantidade = q }, "quantidade"))" />
+                        <button type="button" class="botao" disabled="@(QuantidadeCheia == Botton.Quantidade)" @onclick="() => Mudar(Botton with { Quantidade = QuantidadeCheia })"><span>@(QuantidadeCheia == Botton.Quantidade ? "Folha cheia" : "Encher a folha")</span></button>
+                    </div>
+                    break;
+
+                case Aba.Imagem:
+                    <h2>@(Botton.Imagem is null ? "Pôr uma imagem" : "Ajustar a imagem")</h2>
+                    <EscolherArquivo Rotulo="@(Botton.Imagem is null ? "Escolher imagem" : "Trocar imagem")" />
+                    @if (Botton.Imagem is { } imagem)
+                    {
+                        <div class="linha">
+                            <button type="button" class="botao" @onclick="() => Mudar(Botton with { Enquadramento = Enquadrador.Preencher(Botton.Tamanho, Medidas) })"><span>Encher o botton</span></button>
+                            <button type="button" class="botao" @onclick="() => Mudar(Botton with { Enquadramento = Enquadrador.CaberNaFrente(imagem) })"><span>Mostrar inteira</span></button>
+                        </div>
+                        <Deslizante Rotulo="Zoom" Valor="Botton.Enquadramento.Escala" Minimo="Enquadrador.EscalaMinima" Maximo="Enquadrador.EscalaMaxima" Proporcional
+                                    OnMudou="@(e => Mudar(Botton with { Enquadramento = Botton.Enquadramento with { Escala = e } }, "zoom"))" />
+                    }
+                    <h2>Cor de fundo</h2>
+                    <EscolherCor Rotulo="Cor de fundo" Valor="@Botton.CorDeFundo" OnMudou="@(c => Mudar(Botton with { CorDeFundo = c }, "fundo"))" />
+                    break;
+
+                case Aba.Moldura:
+                    <h2>Moldura</h2>
+                    <div class="grade" role="group" aria-label="Moldura">
+                        <button type="button" class="opcao" aria-pressed="@(Botton.Moldura is null ? "true" : "false")" @onclick="() => Mudar(Botton with { Moldura = null })">
+                            <svg viewBox="-104 -104 208 208" aria-hidden="true"><circle r="98" fill="#F1ECF3" /><path d="M-34-34L34 34M34-34L-34 34" stroke="#A797AC" stroke-width="14" stroke-linecap="round" /></svg>Sem
+                        </button>
+                        @foreach (var (nome, rotulo) in Molduras.Todas)
+                        {
+                            <button type="button" class="opcao" aria-pressed="@(Botton.Moldura == nome ? "true" : "false")" @onclick="() => Mudar(Botton with { Moldura = nome })">
+                                <svg viewBox="-104 -104 208 208" aria-hidden="true"><circle r="90" fill="#F1ECF3" /><g>@((MarkupString)Molduras.Svg(nome, Botton.CorDaMoldura, 100))</g></svg>@rotulo
+                            </button>
+                        }
+                    </div>
+                    @if (Botton.Moldura is not (null or "arco-iris"))
+                    {
+                        <h2>Cor da moldura</h2>
+                        <EscolherCor Rotulo="Cor da moldura" Valor="@Botton.CorDaMoldura" OnMudou="@(c => Mudar(Botton with { CorDaMoldura = c }, "moldura"))" />
+                    }
+                    break;
+
+                case Aba.Figurinha:
+                    @if (Escolhida is { Tipo: TipoDeCamada.Figurinha } figurinha)
+                    {
+                        <h2>Ajustar a figurinha</h2>
+                        @Ajustes(figurinha)
+                    }
+                    <h2>@(Escolhida?.Tipo == TipoDeCamada.Figurinha ? "Pôr outra" : "Toque para colar no botton")</h2>
+                    <div class="grade grade-figurinhas">
+                        @foreach (var f in Figurinhas.Todas)
+                        {
+                            <button type="button" class="opcao" aria-label="@f.Rotulo" title="@f.Rotulo" disabled="@Cheio" @onclick="() => Acrescentar(TipoDeCamada.Figurinha, f.Nome)">
+                                <svg viewBox="-58 -58 116 116" aria-hidden="true"><g>@((MarkupString)f.Desenho)</g></svg>
+                            </button>
+                        }
+                    </div>
+                    break;
+
+                case Aba.Texto:
+                    @if (Escolhida is { Tipo: TipoDeCamada.Texto } texto)
+                    {
+                        <h2>Seu texto</h2>
+                        <input class="campo" type="text" id="campo-texto" maxlength="@Validacao.TextoMaximo" aria-label="Seu texto" autocomplete="off" value="@texto.Conteudo"
+                               @oninput="@(e => Trocar(texto with { Conteudo = (string)e.Value! }, "escrever"))" />
+                        <div class="letras" role="group" aria-label="Letra">
+                            @foreach (var (nome, rotulo, familia) in Fontes.Todas)
+                            {
+                                <button type="button" class="opcao" style="font-family:@familia" aria-pressed="@(texto.Fonte == nome ? "true" : "false")" @onclick="() => Trocar(texto with { Fonte = nome })">@rotulo</button>
+                            }
+                        </div>
+                        <div class="linha">
+                            <div class="formas" role="group" aria-label="Forma do texto">
+                                @foreach (var (curva, icone, rotulo) in Formas)
+                                {
+                                    <button type="button" class="opcao" aria-label="@rotulo" title="@rotulo" aria-pressed="@(texto.Curva == curva ? "true" : "false")"
+                                            @onclick="() => Trocar(texto with { Curva = curva, X = 0, Y = 0, Rotacao = 0 })"><Icone Nome="@icone" /></button>
+                                }
+                            </div>
+                            <label class="chave"><input type="checkbox" checked="@texto.Contorno" @onchange="e => Trocar(texto with { Contorno = (bool)e.Value! })" />Contorno</label>
+                        </div>
+                        <EscolherCor Rotulo="Cor do texto" Valor="@texto.Cor" OnMudou="@(c => Trocar(texto with { Cor = c }, "cor"))" />
+                        @Ajustes(texto)
+                    }
+                    <button type="button" class="botao" disabled="@Cheio" @onclick="NovoTexto"><span><Icone Nome="mais" />@(Escolhida?.Tipo == TipoDeCamada.Texto ? "Outro texto" : "Escrever um texto")</span></button>
+                    break;
+            }
+        </div>
+
+        <footer class="mesa-rodape">
+            <button type="button" class="botao botao-quieto" @onclick="() => OnJogarFora.InvokeAsync()"><span><Icone Nome="lixeira" />Jogar fora</span></button>
+            <button type="button" class="botao botao-principal" @onclick="Terminar"><span><Icone Nome="pronto" />Pronto</span></button>
+        </footer>
+    </div>
+</main>
+
+@code {
+    private enum Aba
+    {
+        Tamanho,
+        Imagem,
+        Moldura,
+        Figurinha,
+        Texto,
+    }
+
+    private const string AImagem = "imagem";
+    private const int PassosGuardados = 60;
+
+    private static readonly (Aba, string Icone, string Rotulo)[] Abas =
+    [
+        (Aba.Tamanho, "tamanho", "Tamanho"),
+        (Aba.Imagem, "imagem", "Imagem"),
+        (Aba.Moldura, "moldura", "Moldura"),
+        (Aba.Figurinha, "figurinha", "Figurinha"),
+        (Aba.Texto, "texto", "Texto"),
+    ];
+
+    private static readonly (CurvaDoTexto, string Icone, string Rotulo)[] Formas =
+    [
+        (CurvaDoTexto.Reto, "reto", "Reto"),
+        (CurvaDoTexto.EmCima, "curva-em-cima", "Em curva, em cima"),
+        (CurvaDoTexto.Embaixo, "curva-embaixo", "Em curva, embaixo"),
+    ];
+
+    private readonly LinkedList<Botton> _historico = [];
+    private string? _serie;
+    private long _quando;
+    private string _escolhido = AImagem;
+    private Aba _aba = Aba.Tamanho;
+    private bool _focarTexto;
+    private bool _saindo;
+
+    [Parameter, EditorRequired] public Botton Botton { get; set; } = default!;
+    [Parameter, EditorRequired] public Medidas Medidas { get; set; } = default!;
+    [Parameter, EditorRequired] public int QuantidadeCheia { get; set; }
+    [Parameter] public string? Recado { get; set; }
+    [Parameter] public EventCallback<Botton> OnMudou { get; set; }
+    [Parameter] public EventCallback OnPronto { get; set; }
+    [Parameter] public EventCallback OnJogarFora { get; set; }
+
+    private Camada? Escolhida => Botton.Camadas.FirstOrDefault(c => c.Id.ToString() == _escolhido);
+
+    private bool Cheio => Botton.Camadas.Count >= Validacao.CamadasMaximas;
+
+    private RenderFragment<Camada> Ajustes => camada => @<div class="ajustes">
+        <Deslizante Rotulo="Tamanho" Valor="camada.Escala" Minimo=".25" Maximo="5" Proporcional OnMudou="@(e => Trocar(camada with { Escala = e }, "tamanho"))" />
+        <Deslizante Rotulo="Girar" Valor="camada.Rotacao" Minimo="-180" Maximo="180" OnMudou="@(r => Trocar(camada with { Rotacao = r }, "girar"))" />
+        <div class="linha">
+            <button type="button" class="botao" disabled="@(Botton.Camadas[^1].Id == camada.Id)" @onclick="() => TrazerParaFrente(camada)"><span><Icone Nome="frente" />Pôr na frente</span></button>
+            <button type="button" class="botao" @onclick="ApagarEscolhida"><span><Icone Nome="lixeira" />Tirar</span></button>
+        </div>
+    </div>;
+
+    public Task TrocarImagem(Imagem imagem)
+    {
+        _aba = Aba.Imagem;
+        _escolhido = AImagem;
+        return Mudar(Botton with { Imagem = imagem, Enquadramento = Enquadrador.Preencher(Botton.Tamanho, Medidas) });
+    }
+
+    public async Task Desfazer()
+    {
+        if (_historico.Last is { } ultimo)
+        {
+            _historico.RemoveLast();
+            _serie = null;
+            await OnMudou.InvokeAsync(ultimo.Value);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Navegador.FocarAsync("#titulo-mesa");
+        }
+
+        if (_focarTexto)
+        {
+            _focarTexto = false;
+            await Navegador.FocarAsync("#campo-texto");
+        }
+    }
+
+    /// <summary>Mudanças seguidas da mesma série (um arrasto no controle, uma palavra digitada) desfazem de uma vez.</summary>
+    private Task Mudar(Botton novo, string? serie = null)
+    {
+        var agora = Environment.TickCount64;
+        if (serie is null || serie != _serie || agora - _quando > 900)
+        {
+            _historico.AddLast(Botton);
+            if (_historico.Count > PassosGuardados)
+            {
+                _historico.RemoveFirst();
+            }
+        }
+
+        (_serie, _quando) = (serie, agora);
+        return OnMudou.InvokeAsync(novo);
+    }
+
+    private Task Trocar(Camada nova, string? serie = null) =>
+        Mudar(Botton with { Camadas = [.. Botton.Camadas.Select(c => c.Id == nova.Id ? nova : c)] }, serie is null ? null : serie + nova.Id);
+
+    private Task Mexeu((string Alvo, double X, double Y, double Escala, double Rotacao) m)
+    {
+        if (m.Alvo == AImagem)
+        {
+            return Mudar(Botton with { Enquadramento = new() { X = m.X, Y = m.Y, Escala = m.Escala } });
+        }
+
+        return Botton.Camadas.FirstOrDefault(c => c.Id.ToString() == m.Alvo) is { } camada
+            ? Trocar(camada with { X = m.X, Y = m.Y, Escala = m.Escala, Rotacao = m.Rotacao })
+            : Task.CompletedTask;
+    }
+
+    private void Escolheu(string alvo)
+    {
+        _escolhido = alvo;
+        if (Escolhida is { } camada)
+        {
+            _aba = camada.Tipo == TipoDeCamada.Texto ? Aba.Texto : Aba.Figurinha;
+        }
+    }
+
+    private Task Acrescentar(TipoDeCamada tipo, string conteudo)
+    {
+        // Cada nova figurinha cai um pouco ao lado da anterior, para não esconder a de baixo.
+        var passo = Botton.Camadas.Count(c => c.Tipo == tipo) % 6;
+        var camada = new Camada
+        {
+            Id = Guid.NewGuid(),
+            Tipo = tipo,
+            Conteudo = conteudo,
+            X = passo * 12,
+            Y = tipo == TipoDeCamada.Texto ? 56 - (passo * 22) : passo * 12,
+            Escala = tipo == TipoDeCamada.Texto ? 1 : 0.7,
+        };
+        _escolhido = camada.Id.ToString();
+        return Mudar(Botton with { Camadas = [.. Botton.Camadas, camada] });
+    }
+
+    private Task NovoTexto()
+    {
+        _focarTexto = true;
+        return Acrescentar(TipoDeCamada.Texto, "Oi!");
+    }
+
+    private Task TrazerParaFrente(Camada camada) =>
+        Mudar(Botton with { Camadas = [.. Botton.Camadas.Where(c => c.Id != camada.Id), camada] });
+
+    private Task ApagarEscolhida()
+    {
+        if (Escolhida is not { } camada)
+        {
+            return Task.CompletedTask;
+        }
+
+        _escolhido = AImagem;
+        return Mudar(Botton with { Camadas = [.. Botton.Camadas.Where(c => c.Id != camada.Id)] });
+    }
+
+    private async Task Terminar()
+    {
+        _saindo = true;
+        await Task.Delay(160);
+        await OnPronto.InvokeAsync();
+    }
+
+    private static string NomeDo(int tamanho) => tamanho switch
+    {
+        Tamanhos.Pequeno => "Pequeno",
+        Tamanhos.Medio => "Médio",
+        _ => "Grande",
+    };
+}

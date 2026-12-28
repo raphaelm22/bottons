@@ -1,0 +1,24 @@
+<div class="cores" role="group" aria-label="@Rotulo">
+    @foreach (var (hex, nome) in Cores.Potes)
+    {
+        <button type="button" class="pote" style="--pote:@hex;--marca:@Cores.Contraste(hex)" title="@nome" aria-label="@nome"
+                aria-pressed="@(EhEsta(hex) ? "true" : "false")" @onclick="() => OnMudou.InvokeAsync(hex)">
+            @if (EhEsta(hex))
+            {
+                <Icone Nome="pronto" />
+            }
+        </button>
+    }
+    <label class="pote pote-livre" title="Outra cor" style="--pote:@Valor;--marca:@Cores.Contraste(Valor)">
+        <input type="color" value="@Valor.ToLowerInvariant()" aria-label="Escolher outra cor" @oninput="e => OnMudou.InvokeAsync(((string)e.Value!).ToUpperInvariant())" />
+        <Icone Nome="cor" />
+    </label>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = "";
+    [Parameter, EditorRequired] public string Valor { get; set; } = "";
+    [Parameter] public EventCallback<string> OnMudou { get; set; }
+
+    private bool EhEsta(string hex) => string.Equals(hex, Valor, StringComparison.OrdinalIgnoreCase);
+}

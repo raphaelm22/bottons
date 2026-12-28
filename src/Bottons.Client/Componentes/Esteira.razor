@@ -1,0 +1,31 @@
+<section class="esteira" aria-label="Bottons prontos">
+    <div class="esteira-lona @(Chegou is null ? null : "andou")" aria-hidden="true"><i></i></div>
+    @if (Bottons.Count == 0)
+    {
+        <p class="esteira-vazia">Seus bottons vão aparecer aqui, na esteira.</p>
+    }
+    else
+    {
+        <ul class="esteira-fila">
+            @foreach (var botton in Bottons)
+            {
+                var id = botton.Id;
+                <li @key="id" class="@(id == Chegou ? "chegou" : null)">
+                    <button type="button" id="@($"botton-{id:N}")" class="esteira-botton @(botton.Quantidade == 0 ? "fora" : null)" style="--mm:@botton.Tamanho"
+                            aria-label="@($"Editar botton de {botton.Tamanho} milímetros")" @onclick="() => OnEditar.InvokeAsync(id)">
+                        <BottonPronto Arte="@Acervo.NomeDaArte(id)" />
+                    </button>
+                    <span class="esteira-tamanho">@botton.Tamanho mm</span>
+                    <Passador Valor="botton.Quantidade" Rotulo="Quantos na folha" OnMudou="q => OnMudou.InvokeAsync(botton with { Quantidade = q })" />
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Botton> Bottons { get; set; } = [];
+    [Parameter] public Guid? Chegou { get; set; }
+    [Parameter] public EventCallback<Guid> OnEditar { get; set; }
+    [Parameter] public EventCallback<Botton> OnMudou { get; set; }
+}

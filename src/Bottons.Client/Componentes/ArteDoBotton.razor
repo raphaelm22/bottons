@@ -1,0 +1,59 @@
+@* A arte inteira, até a beira do papel. É a mesma na mesa, na esteira, na folha e na impressão. *@
+<g id="@Id">
+    <clipPath id="@($"{Id}-papel")"><circle r="@N(_raio)" /></clipPath>
+    <g clip-path="@($"url(#{Id}-papel)")">
+        <circle r="@N(_raio + 1)" fill="@Botton.CorDeFundo" />
+        @if (Botton.Imagem is { } imagem)
+        {
+            var (largura, altura) = Enquadrador.Lados(imagem, 1);
+            var e = Botton.Enquadramento;
+            <g data-alvo="imagem" data-x="@N(e.X)" data-y="@N(e.Y)" data-escala="@E(e.Escala)" data-rotacao="0"
+               transform="@($"translate({N(e.X)} {N(e.Y)}) rotate(0) scale({E(e.Escala)})")">
+                <image href="@($"api/imagens/{imagem.Arquivo}")" x="@N(-largura / 2)" y="@N(-altura / 2)" width="@N(largura)" height="@N(altura)" preserveAspectRatio="none" />
+            </g>
+        }
+        @if (Botton.Moldura is { } moldura)
+        {
+            <g class="arte-moldura">@((MarkupString)Molduras.Svg(moldura, Botton.CorDaMoldura, _raio))</g>
+        }
+        @foreach (var camada in Botton.Camadas)
+        {
+            <g @key="camada.Id" data-alvo="@camada.Id" data-x="@N(camada.X)" data-y="@N(camada.Y)" data-escala="@E(camada.Escala)" data-rotacao="@N(camada.Rotacao)"
+               data-curvo="@(camada.Tipo == TipoDeCamada.Texto && camada.Curva != CurvaDoTexto.Reto ? "true" : null)"
+               transform="@($"translate({N(camada.X)} {N(camada.Y)}) rotate({N(camada.Rotacao)}) scale({E(camada.Escala)})")">
+                @if (camada.Tipo == TipoDeCamada.Figurinha)
+                {
+                    @((MarkupString)(Figurinhas.Achar(camada.Conteudo)?.Svg ?? ""))
+                }
+                else
+                {
+                    <TextoDaArte Camada="camada" Prefixo="@Id" />
+                }
+            </g>
+        }
+    </g>
+</g>
+
+@code {
+    private Botton? _desenhado;
+    private double _raio;
+    private bool _mudou = true;
+
+    [Parameter, EditorRequired] public Botton Botton { get; set; } = default!;
+    [Parameter, EditorRequired] public Medidas Medidas { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    // O botton é imutável: a mesma referência é a mesma arte, e as outras da esteira não são redesenhadas a cada toque.
+    protected override void OnParametersSet()
+    {
+        var raio = Medidas.RaioDoCorte(Botton.Tamanho);
+        _mudou = !ReferenceEquals(_desenhado, Botton) || raio != _raio;
+        (_desenhado, _raio) = (Botton, raio);
+    }
+
+    protected override bool ShouldRender() => _mudou;
+
+    private static string N(double valor) => Traco.N(valor);
+
+    private static string E(double escala) => Math.Round(escala, 4).ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
